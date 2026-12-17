@@ -211,10 +211,16 @@ function showWeather(name, lat, lon){
     });
 }
 function locate(){
+  if(!window.isSecureContext){
+    document.getElementById("nowBody").innerHTML = '<p class="tip" style="margin:0">定位需要 HTTPS 安全连接，当前页面是 HTTP，浏览器不允许定位。域名证书生效后即可定位；先显示新加坡天气，你也可以搜索城市。</p>';
+    showWeather("新加坡（默认）", 1.3521, 103.8198);
+    return;
+  }
   if(!navigator.geolocation){
     document.getElementById("nowBody").innerHTML = '<p class="tip" style="margin:0">这个浏览器不支持定位，请搜索城市。</p>';
     return;
   }
+  document.getElementById("nowBody").innerHTML = '<p class="tip" style="margin:0">正在定位…请在浏览器弹窗里允许定位。</p>';
   navigator.geolocation.getCurrentPosition(function(pos){
     var lat = pos.coords.latitude, lon = pos.coords.longitude;
     showWeather("当前位置", lat, lon);
@@ -225,8 +231,12 @@ function locate(){
         var name = a.city||a.town||a.county||a.state||"当前位置";
         document.getElementById("nowTitle").textContent = name;
       }).catch(function(){});
-  }, function(){
-    document.getElementById("nowBody").innerHTML = '<p class="tip" style="margin:0">定位未允许。可以点「📍 定位」重试，或直接搜索城市。</p>';
+  }, function(err){
+    var msg = err && err.code===1 ? "定位权限被拒绝。请在浏览器设置里允许本站定位后，点「📍 定位」重试。" :
+              err && err.code===3 ? "定位超时。可以点「📍 定位」重试，或直接搜索城市。" :
+              "定位失败。可以点「📍 定位」重试，或直接搜索城市。";
+    document.getElementById("nowBody").innerHTML = '<p class="tip" style="margin:0">'+msg+'先显示新加坡天气。</p>';
+    showWeather("新加坡（默认）", 1.3521, 103.8198);
   }, {timeout:10000});
 }
 document.getElementById("locateBtn").onclick = locate;
