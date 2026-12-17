@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>日历订阅链接生成器 · 0515364.xyz</title>
-<meta name="description" content="生成天气与节日日历订阅链接，一个链接多个城市，添加到 Apple / Google 日历自动更新。">
+<title>天气日历订阅 · weather.0515364.xyz</title>
+<meta name="description" content="当前位置天气预报，生成多城市天气与节日日历订阅链接，添加到 Apple / Google 日历自动更新。">
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--text:#1c1e21;--muted:#6b7280;--accent:#0a84ff;--accent2:#ff9500;--border:#e5e7eb;--chip:#eef2f7}
 @media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1c2026;--text:#f2f4f7;--muted:#9aa3af;--border:#2c323a;--chip:#262c35}}
@@ -21,19 +21,35 @@ h1{font-size:24px;margin:8px 0 4px}
 .chip{border:1px solid var(--border);background:var(--chip);color:var(--text);border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;user-select:none}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .chip .x{margin-left:6px;opacity:.75}
-.row{display:flex;gap:8px}
-input[type=text],input[type=number]{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text],input[type=number],select{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px}
+select{min-width:100px}
 button{border:0;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer}
 .btn{background:var(--accent);color:#fff}
 .btn2{background:var(--accent2);color:#fff}
 .btn-ghost{background:var(--chip);color:var(--text)}
 input[type=range]{width:100%}
-.days-val{font-weight:600}
 .linkbox{word-break:break-all;background:var(--bg);border:1px dashed var(--border);border-radius:10px;padding:12px;font-size:14px;line-height:1.5;margin:12px 0}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
 .actions button,.actions a{flex:1;text-align:center;text-decoration:none;border-radius:10px;padding:12px 8px;font-size:15px}
 .tip{color:var(--muted);font-size:13px;line-height:1.7;margin-top:12px}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:9px 0;border-radius:10px;background:var(--chip);cursor:pointer;font-size:15px}
+.tab.on{background:var(--accent);color:#fff}
+.now-main{display:flex;align-items:center;gap:14px}
+.now-emoji{font-size:52px;line-height:1}
+.now-temp{font-size:40px;font-weight:700;line-height:1.1}
+.now-meta{color:var(--muted);font-size:14px;line-height:1.6}
+.forecast{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:4px}
+.fday{flex:0 0 auto;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;min-width:76px}
+.fday .d{font-size:13px;color:var(--muted)}
+.fday .e{font-size:26px;margin:4px 0}
+.fday .t{font-size:14px;font-weight:600}
+.fday .r{font-size:12px;color:var(--accent)}
+.results{margin-top:8px}
+.result{padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;background:var(--bg);font-size:15px}
+.result small{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:8px}
 footer a{color:var(--accent);text-decoration:none}
@@ -41,27 +57,56 @@ footer a{color:var(--accent);text-decoration:none}
 </head>
 <body>
 <div class="wrap">
-  <h1>📅 日历订阅链接生成器</h1>
-  <p class="sub">选好城市和天数，生成订阅链接，添加到 Apple / Google 日历后自动更新，不用再手动改。</p>
+  <h1>🌦️ 天气日历订阅</h1>
+  <p class="sub">当前位置天气在顶部；下面选城市生成订阅链接，添加到 Apple / Google 日历后自动更新。</p>
+
+  <div class="card" id="nowCard">
+    <h2>📍 <span id="nowTitle">当前位置</span></h2>
+    <div id="nowBody"><p class="tip" style="margin:0">正在获取定位…如果浏览器询问，请允许定位。也可以直接搜索城市。</p></div>
+    <div class="label">搜索城市</div>
+    <div class="row">
+      <input type="text" id="searchInput" placeholder="如：莆田 / Singapore / Tokyo" autocomplete="off">
+      <button class="btn" id="searchBtn">搜索</button>
+      <button class="btn-ghost" id="locateBtn">📍 定位</button>
+    </div>
+    <div class="results" id="searchResults"></div>
+  </div>
 
   <div class="card">
-    <h2>🌦️ 天气订阅</h2>
-    <div class="label">选择城市（可多选，一个链接多个城市）</div>
-    <div class="chips" id="presetChips"></div>
-    <div class="label">自定义城市（输入城市名，如：北京、上海、吉隆坡）</div>
-    <div class="row">
-      <input type="text" id="customCity" placeholder="输入城市名" autocomplete="off">
-      <button class="btn-ghost" id="addCity">添加</button>
+    <h2>🔗 生成天气订阅链接</h2>
+    <div class="tabs">
+      <div class="tab on" data-tab="hot">🔥 热门城市</div>
+      <div class="tab" data-tab="china">🇨🇳 国内</div>
+      <div class="tab" data-tab="foreign">🌍 国外</div>
     </div>
-    <div class="chips" id="customChips" style="margin-top:8px"></div>
-    <div class="label">预报天数：<span class="days-val" id="daysVal">7</span> 天</div>
+    <div id="tab-hot">
+      <div class="chips" id="hotChips"></div>
+    </div>
+    <div id="tab-china" style="display:none">
+      <div class="row">
+        <select id="provinceSel"><option value="">选择省份</option></select>
+        <select id="citySel"><option value="">选择城市</option></select>
+        <select id="areaSel"><option value="">选择区县</option></select>
+      </div>
+      <div class="actions" style="margin-top:10px"><button class="btn-ghost" id="addChina">添加所选地区</button></div>
+    </div>
+    <div id="tab-foreign" style="display:none">
+      <div class="row">
+        <select id="countrySel"><option value="">选择国家/地区</option></select>
+        <select id="foreignCitySel"><option value="">选择城市</option></select>
+      </div>
+      <div class="actions" style="margin-top:10px"><button class="btn-ghost" id="addForeign">添加所选城市</button></div>
+    </div>
+    <div class="label">已选城市（点 ✕ 移除）</div>
+    <div class="chips" id="selectedChips"></div>
+    <div class="label">预报天数：<span id="daysVal" style="font-weight:600">7</span> 天</div>
     <input type="range" id="days" min="1" max="10" value="7">
     <div class="linkbox" id="weatherLink"></div>
     <div class="actions">
       <button class="btn" data-copy="weatherLink">复制链接</button>
       <a class="btn2" id="weatherWebcal" href="#">添加到日历</a>
     </div>
-    <p class="tip">日历里每天显示一行，如「🌦️ 新加坡 小雨 25~27° 降雨2.8mm」，点开有湿度、风速详情。每小时自动刷新。</p>
+    <p class="tip">一个链接可以多个城市。日历里每天显示一行，如「🌦️ 新加坡 小雨 25~27° 降雨2.8mm」，每小时自动刷新。</p>
   </div>
 
   <div class="card">
@@ -73,9 +118,7 @@ footer a{color:var(--accent);text-decoration:none}
       <a class="btn2" href="webcal://0515364.xyz/calendar/calendar.ics">添加到日历</a>
     </div>
     <div class="label">指定年份</div>
-    <div class="row">
-      <input type="number" id="year" min="1900" max="2100" placeholder="如 2028">
-    </div>
+    <div class="row"><input type="number" id="year" min="1900" max="2100" placeholder="如 2028"></div>
     <div class="linkbox" id="yearLink"></div>
     <div class="actions">
       <button class="btn" data-copy="yearLink">复制链接</button>
@@ -84,70 +127,275 @@ footer a{color:var(--accent);text-decoration:none}
     <p class="tip">包含节气、农历节日、阳历节日和新加坡假期。</p>
   </div>
 
-  <footer>0515364.xyz · <a href="https://0515364.xyz/calendar/">日历首页</a></footer>
+  <footer>weather.0515364.xyz · <a href="https://0515364.xyz/calendar/">日历首页</a> · <a href="https://github.com/bb1026/weather-calendar">GitHub</a></footer>
 </div>
 <div class="toast" id="toast">已复制</div>
+<script src="data/china.js"></script>
 <script>
 var BASE = "https://0515364.xyz/calendar/";
-var presets = [
-  {key:"singapore", name:"新加坡", on:true},
-  {key:"putian", name:"莆田", on:true},
-  {key:"xiamen", name:"厦门", on:false},
-  {key:"fuzhou", name:"福州", on:false},
-  {key:"quanzhou", name:"泉州", on:false}
-];
-var custom = [];
-var presetBox = document.getElementById("presetChips");
-var customBox = document.getElementById("customChips");
-function renderChips(){
-  presetBox.innerHTML = "";
-  presets.forEach(function(p,i){
+var SYMBOLS = {
+  clearsky:["☀️","晴"],fair:["🌤️","晴间多云"],partlycloudy:["⛅","多云"],cloudy:["☁️","阴"],fog:["🌫️","雾"],
+  lightrainshowers:["🌦️","小阵雨"],rainshowers:["🌦️","阵雨"],heavyrainshowers:["🌧️","大阵雨"],
+  lightrain:["🌦️","小雨"],rain:["🌧️","雨"],heavyrain:["🌧️","大雨"],
+  lightsleetshowers:["🌨️","雨夹雪"],sleetshowers:["🌨️","雨夹雪"],heavysleetshowers:["🌨️","雨夹雪"],
+  lightsleet:["🌨️","雨夹雪"],sleet:["🌨️","雨夹雪"],heavysleet:["🌨️","雨夹雪"],
+  lightsnowshowers:["🌨️","小阵雪"],snowshowers:["🌨️","阵雪"],heavysnowshowers:["❄️","大阵雪"],
+  lightsnow:["🌨️","小雪"],snow:["❄️","雪"],heavysnow:["❄️","大雪"],
+  rainshowersandthunder:["⛈️","雷阵雨"],rainandthunder:["⛈️","雷雨"],heavyrainandthunder:["⛈️","大雷雨"],
+  lightrainshowersandthunder:["⛈️","雷阵雨"],heavyrainshowersandthunder:["⛈️","大雷阵雨"],
+  lightrainandthunder:["⛈️","雷雨"],sleetshowersandthunder:["⛈️","雷雨夹雪"],snowshowersandthunder:["⛈️","雷阵雪"],
+  sleetandthunder:["⛈️","雷雨夹雪"],snowandthunder:["⛈️","雷雪"]
+};
+function symbolInfo(code){
+  code = (code||"").replace(/_(day|night|polartwilight)$/,"");
+  return SYMBOLS[code] || ["🌡️","天气"];
+}
+function pad2(n){return String(n).padStart(2,"0");}
+
+/* ---------- 顶部：当前位置 / 搜索城市天气 ---------- */
+function showWeather(name, lat, lon){
+  document.getElementById("nowTitle").textContent = name;
+  var body = document.getElementById("nowBody");
+  body.innerHTML = '<p class="tip" style="margin:0">正在加载天气…</p>';
+  fetch("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat="+Number(lat).toFixed(4)+"&lon="+Number(lon).toFixed(4))
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(data){
+      var series = data.properties.timeseries;
+      var offsetMin = -new Date().getTimezoneOffset();
+      var byDate = {}, order = [];
+      series.forEach(function(entry,i){
+        var ms = Date.parse(entry.time);
+        var d = new Date(ms + offsetMin*60000);
+        var date = d.getUTCFullYear()+"-"+pad2(d.getUTCMonth()+1)+"-"+pad2(d.getUTCDate());
+        if(!byDate[date]){ byDate[date]={date:date,tmin:1e9,tmax:-1e9,precip:0,symbol:null,hour:99}; order.push(date); }
+        var day = byDate[date], inst = entry.data.instant && entry.data.instant.details;
+        if(inst && typeof inst.air_temperature==="number"){
+          day.tmin = Math.min(day.tmin, inst.air_temperature);
+          day.tmax = Math.max(day.tmax, inst.air_temperature);
+        }
+        var stepH = i+1<series.length ? (Date.parse(series[i+1].time)-ms)/3600000 : 1;
+        if(stepH<=1.5 && entry.data.next_1_hours && entry.data.next_1_hours.details)
+          day.precip += entry.data.next_1_hours.details.precipitation_amount||0;
+        else if(entry.data.next_6_hours && entry.data.next_6_hours.details)
+          day.precip += entry.data.next_6_hours.details.precipitation_amount||0;
+        var summary = (entry.data.next_6_hours&&entry.data.next_6_hours.summary)||
+                      (entry.data.next_12_hours&&entry.data.next_12_hours.summary)||
+                      (entry.data.next_1_hours&&entry.data.next_1_hours.summary);
+        if(summary && Math.abs(d.getUTCHours()-13) < day.hour){
+          day.hour = Math.abs(d.getUTCHours()-13);
+          day.symbol = summary.symbol_code;
+        }
+      });
+      var today = order[0];
+      var cur = series[0].data.instant.details;
+      var curSummary = (series[0].data.next_1_hours&&series[0].data.next_1_hours.summary)||
+                       (series[0].data.next_6_hours&&series[0].data.next_6_hours.summary);
+      var info = symbolInfo(curSummary && curSummary.symbol_code);
+      var html = '<div class="now-main"><div class="now-emoji">'+info[0]+'</div>'+
+        '<div><div class="now-temp">'+Math.round(cur.air_temperature)+'°C</div>'+
+        '<div class="now-meta">'+info[1]+' · 今日 '+Math.round(byDate[today].tmin)+'~'+Math.round(byDate[today].tmax)+'°'+
+        ' · 湿度 '+Math.round(cur.relative_humidity)+'% · 风速 '+cur.wind_speed.toFixed(1)+'m/s</div></div></div>';
+      html += '<div class="forecast">';
+      order.slice(0,7).forEach(function(date){
+        var day = byDate[date], inf = symbolInfo(day.symbol);
+        var md = date.slice(5).replace("-","/");
+        html += '<div class="fday"><div class="d">'+(date===today?"今天":md)+'</div><div class="e">'+inf[0]+'</div>'+
+          '<div class="t">'+Math.round(day.tmin)+'~'+Math.round(day.tmax)+'°</div>'+
+          '<div class="r">'+(day.precip>=0.1?day.precip.toFixed(1)+"mm":"&nbsp;")+'</div></div>';
+      });
+      html += '</div>';
+      body.innerHTML = html;
+    })
+    .catch(function(){
+      body.innerHTML = '<p class="tip" style="margin:0">天气加载失败，请稍后再试，或搜索其他城市。</p>';
+    });
+}
+function locate(){
+  if(!navigator.geolocation){
+    document.getElementById("nowBody").innerHTML = '<p class="tip" style="margin:0">这个浏览器不支持定位，请搜索城市。</p>';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat = pos.coords.latitude, lon = pos.coords.longitude;
+    showWeather("当前位置", lat, lon);
+    fetch("https://nominatim.openstreetmap.org/reverse?lat="+lat+"&lon="+lon+"&format=json&accept-language=zh")
+      .then(function(r){return r.json();})
+      .then(function(d){
+        var a = d.address||{};
+        var name = a.city||a.town||a.county||a.state||"当前位置";
+        document.getElementById("nowTitle").textContent = name;
+      }).catch(function(){});
+  }, function(){
+    document.getElementById("nowBody").innerHTML = '<p class="tip" style="margin:0">定位未允许。可以点「📍 定位」重试，或直接搜索城市。</p>';
+  }, {timeout:10000});
+}
+document.getElementById("locateBtn").onclick = locate;
+function searchCity(){
+  var q = document.getElementById("searchInput").value.trim();
+  if(!q) return;
+  var box = document.getElementById("searchResults");
+  box.innerHTML = '<p class="tip">搜索中…</p>';
+  fetch("https://nominatim.openstreetmap.org/search?q="+encodeURIComponent(q)+"&format=json&limit=5&accept-language=zh")
+    .then(function(r){return r.json();})
+    .then(function(list){
+      if(!list.length){ box.innerHTML = '<p class="tip">没找到这个城市，换个名字试试。</p>'; return; }
+      box.innerHTML = "";
+      list.forEach(function(item){
+        var el = document.createElement("div");
+        el.className = "result";
+        el.innerHTML = "";
+        el.appendChild(document.createTextNode(item.name||q));
+        var small = document.createElement("small");
+        small.textContent = " " + item.display_name;
+        el.appendChild(small);
+        el.onclick = function(){
+          box.innerHTML = "";
+          showWeather(item.name||q, item.lat, item.lon);
+          addSelected(item.name||q);
+        };
+        box.appendChild(el);
+      });
+    })
+    .catch(function(){ box.innerHTML = '<p class="tip">搜索失败，请稍后再试。</p>'; });
+}
+document.getElementById("searchBtn").onclick = searchCity;
+document.getElementById("searchInput").addEventListener("keydown", function(e){ if(e.key==="Enter") searchCity(); });
+
+/* ---------- 城市选择 ---------- */
+var HOT = ["新加坡","莆田","厦门","福州","泉州","北京","上海","广州","深圳","杭州","成都","重庆","武汉","西安","南京","天津","苏州","长沙","郑州","青岛","香港","台北","吉隆坡","曼谷","东京","首尔"];
+var FOREIGN = {
+  "新加坡":["新加坡"],"马来西亚":["吉隆坡","新山","槟城","马六甲","怡保","古晋","亚庇"],
+  "泰国":["曼谷","清迈","普吉","芭堤雅"],"印度尼西亚":["雅加达","巴厘岛","泗水","棉兰"],
+  "越南":["胡志明市","河内","岘港","芽庄"],"菲律宾":["马尼拉","宿务"],"缅甸":["仰光","曼德勒"],
+  "日本":["东京","大阪","京都","名古屋","福冈","札幌","冲绳"],"韩国":["首尔","釜山","济州","仁川"],
+  "中国香港":["香港"],"中国澳门":["澳门"],"中国台湾":["台北","高雄","台中","台南"],
+  "澳大利亚":["悉尼","墨尔本","布里斯班","珀斯","阿德莱德"],"新西兰":["奥克兰","惠灵顿","基督城"],
+  "美国":["纽约","洛杉矶","旧金山","西雅图","芝加哥","休斯敦","波士顿","拉斯维加斯","夏威夷"],
+  "加拿大":["多伦多","温哥华","蒙特利尔","卡尔加里"],"英国":["伦敦","曼彻斯特","爱丁堡"],
+  "法国":["巴黎","里昂","马赛","尼斯"],"德国":["柏林","慕尼黑","法兰克福","汉堡"],
+  "意大利":["罗马","米兰","威尼斯","佛罗伦萨"],"西班牙":["马德里","巴塞罗那"],
+  "瑞士":["苏黎世","日内瓦"],"荷兰":["阿姆斯特丹"],"阿联酋":["迪拜","阿布扎比"],
+  "印度":["新德里","孟买","班加罗尔","清奈"],"斯里兰卡":["科伦坡"],"尼泊尔":["加德满都"]
+};
+var selected = ["新加坡","莆田"];
+function addSelected(name){
+  name = (name||"").trim();
+  if(name && selected.indexOf(name)===-1) selected.push(name);
+  renderSelected(); renderHot();
+}
+function renderHot(){
+  var box = document.getElementById("hotChips");
+  box.innerHTML = "";
+  HOT.forEach(function(name){
     var el = document.createElement("span");
-    el.className = "chip" + (p.on ? " on" : "");
-    el.textContent = p.name;
-    el.onclick = function(){ p.on = !p.on; renderChips(); updateWeather(); };
-    presetBox.appendChild(el);
+    el.className = "chip" + (selected.indexOf(name)>-1 ? " on" : "");
+    el.textContent = name;
+    el.onclick = function(){
+      var i = selected.indexOf(name);
+      if(i>-1) selected.splice(i,1); else selected.push(name);
+      renderHot(); renderSelected();
+    };
+    box.appendChild(el);
   });
-  customBox.innerHTML = "";
-  custom.forEach(function(name,i){
+}
+function renderSelected(){
+  var box = document.getElementById("selectedChips");
+  box.innerHTML = "";
+  if(!selected.length) box.innerHTML = '<span class="tip" style="margin:0">还没有选择城市</span>';
+  selected.forEach(function(name,i){
     var el = document.createElement("span");
     el.className = "chip on";
-    el.innerHTML = "";
     el.appendChild(document.createTextNode(name));
     var x = document.createElement("span");
     x.className = "x"; x.textContent = "✕";
     el.appendChild(x);
-    el.onclick = function(){ custom.splice(i,1); renderChips(); updateWeather(); };
-    customBox.appendChild(el);
+    el.onclick = function(){ selected.splice(i,1); renderSelected(); renderHot(); };
+    box.appendChild(el);
   });
+  updateWeatherLink();
 }
-function updateWeather(){
-  var cities = presets.filter(function(p){return p.on;}).map(function(p){return p.key;}).concat(custom);
+function updateWeatherLink(){
   var days = document.getElementById("days").value;
   document.getElementById("daysVal").textContent = days;
-  var link;
-  if(!cities.length){
-    link = "请至少选择一个城市";
+  var box = document.getElementById("weatherLink");
+  if(!selected.length){
+    box.textContent = "请至少选择一个城市";
     document.getElementById("weatherWebcal").href = "#";
-  }else{
-    var params = "city=" + cities.map(encodeURIComponent).join(",");
-    if(days !== "7") params += "&days=" + days;
-    link = BASE + "weather.ics?" + params;
-    document.getElementById("weatherWebcal").href = link.replace("https://","webcal://");
+    return;
   }
-  document.getElementById("weatherLink").textContent = link;
+  var params = "city=" + selected.map(encodeURIComponent).join(",");
+  if(days !== "7") params += "&days=" + days;
+  var link = BASE + "weather.ics?" + params;
+  box.textContent = link;
+  document.getElementById("weatherWebcal").href = link.replace("https://","webcal://");
 }
-function addCustom(){
-  var input = document.getElementById("customCity");
-  var name = input.value.trim();
-  if(!name) return;
-  if(custom.indexOf(name) === -1) custom.push(name);
-  input.value = "";
-  renderChips(); updateWeather();
+document.getElementById("days").addEventListener("input", updateWeatherLink);
+
+/* tabs */
+document.querySelectorAll(".tab").forEach(function(tab){
+  tab.onclick = function(){
+    document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("on");});
+    tab.classList.add("on");
+    ["hot","china","foreign"].forEach(function(k){
+      document.getElementById("tab-"+k).style.display = k===tab.getAttribute("data-tab") ? "" : "none";
+    });
+  };
+});
+
+/* 国内省市县下拉 */
+function fillSelect(sel, items, placeholder){
+  sel.innerHTML = "";
+  var o = document.createElement("option");
+  o.value = ""; o.textContent = placeholder;
+  sel.appendChild(o);
+  items.forEach(function(item){
+    var name = Array.isArray(item) ? item[0] : item;
+    var opt = document.createElement("option");
+    opt.value = name; opt.textContent = name;
+    sel.appendChild(opt);
+  });
 }
-document.getElementById("addCity").onclick = addCustom;
-document.getElementById("customCity").addEventListener("keydown", function(e){ if(e.key === "Enter") addCustom(); });
-document.getElementById("days").addEventListener("input", updateWeather);
+var provinceSel = document.getElementById("provinceSel");
+var citySel = document.getElementById("citySel");
+var areaSel = document.getElementById("areaSel");
+var chinaData = (window.CHINA||[]).concat([
+  ["香港特别行政区",[["香港",["中西区","湾仔区","九龙城区","油尖旺区","沙田区","元朗区"]]]],
+  ["澳门特别行政区",[["澳门",["花地玛堂区","圣安多尼堂区","大堂区","望德堂区","风顺堂区"]]]],
+  ["台湾省",[["台北市",["中正区","大安区","信义区","士林区"]],["高雄市",["新兴区","苓雅区","左营区"]],["台中市",["中区","西屯区","北屯区"]],["台南市",["中西区","东区","安平区"]]]]
+]);
+fillSelect(provinceSel, chinaData, "选择省份");
+provinceSel.onchange = function(){
+  var p = chinaData.filter(function(x){return x[0]===provinceSel.value;})[0];
+  fillSelect(citySel, p ? p[1] : [], "选择城市");
+  fillSelect(areaSel, [], "选择区县");
+};
+citySel.onchange = function(){
+  var p = chinaData.filter(function(x){return x[0]===provinceSel.value;})[0];
+  var c = p && p[1].filter(function(x){return (Array.isArray(x)?x[0]:x)===citySel.value;})[0];
+  fillSelect(areaSel, (c && Array.isArray(c)) ? c[1] : [], "选择区县");
+};
+document.getElementById("addChina").onclick = function(){
+  var name = areaSel.value || citySel.value || provinceSel.value;
+  if(!name){ toastMsg("请先选择省份和城市"); return; }
+  if(name==="市辖区" || name==="县") name = provinceSel.value;
+  addSelected(name.replace(/(省|市|自治区|特别行政区)$/,"") || name);
+  toastMsg("已添加：" + name);
+};
+
+/* 国外下拉 */
+var countrySel = document.getElementById("countrySel");
+var foreignCitySel = document.getElementById("foreignCitySel");
+fillSelect(countrySel, Object.keys(FOREIGN), "选择国家/地区");
+countrySel.onchange = function(){
+  fillSelect(foreignCitySel, FOREIGN[countrySel.value]||[], "选择城市");
+};
+document.getElementById("addForeign").onclick = function(){
+  if(!foreignCitySel.value){ toastMsg("请先选择国家和城市"); return; }
+  addSelected(foreignCitySel.value);
+  toastMsg("已添加：" + foreignCitySel.value);
+};
+
+/* ---------- 节日链接 ---------- */
 function updateYear(){
   var y = document.getElementById("year").value.trim();
   var link = y ? BASE + "calendar.ics?year=" + encodeURIComponent(y) : "输入年份后生成链接";
@@ -155,29 +403,33 @@ function updateYear(){
   document.getElementById("yearWebcal").href = y ? link.replace("https://","webcal://") : "#";
 }
 document.getElementById("year").addEventListener("input", updateYear);
+document.getElementById("year").value = new Date().getFullYear() + 1;
+
+/* ---------- 复制 ---------- */
 var toast = document.getElementById("toast");
+function toastMsg(msg){
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(function(){ toast.classList.remove("show"); }, 2000);
+}
 document.querySelectorAll("[data-copy]").forEach(function(btn){
   btn.onclick = function(){
     var text = document.getElementById(btn.getAttribute("data-copy")).textContent.trim();
     if(text.indexOf("http") !== 0) return;
-    function done(){
-      toast.textContent = "已复制：" + text;
-      toast.classList.add("show");
-      setTimeout(function(){ toast.classList.remove("show"); }, 2000);
-    }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
-    }else fallback();
+    function done(){ toastMsg("已复制：" + text); }
     function fallback(){
       var ta = document.createElement("textarea");
       ta.value = text; document.body.appendChild(ta);
       ta.select(); document.execCommand("copy");
       document.body.removeChild(ta); done();
     }
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    else fallback();
   };
 });
-document.getElementById("year").value = new Date().getFullYear() + 1;
-renderChips(); updateWeather(); updateYear();
+
+renderHot(); renderSelected(); updateYear(); locate();
 </script>
 </body>
 </html>

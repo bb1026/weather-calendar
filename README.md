@@ -11,3 +11,9 @@
   - 指定年份：`https://0515364.xyz/calendar/calendar.ics?year=2028`
 
 天气接口实现在本仓库 `worker/`（Cloudflare Worker `weather-ics`，路由 `0515364.xyz/calendar/weather.ics*`）。节日接口实现在 [bb1026/web](https://github.com/bb1026/web) 仓库的 `Cloudflare/calendar-ics/`。天气数据来自 MET Norway。
+
+## 页面与域名
+
+- 生成页面在本仓库 `index.html`，绑定域名 https://weather.0515364.xyz （GitHub Pages 自定义域名，`CNAME` 文件）
+- 页面顶部显示当前位置天气预报，可搜索城市；城市选择支持热门城市、国内省/市/区县下拉、国外国家/城市下拉
+- `weather.ics` 是默认订阅（新加坡+莆田）的静态快照，仅作示例；实时订阅请用上面的动态接口链接
