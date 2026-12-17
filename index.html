@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日历订阅链接生成器 · 0515364.xyz</title>
+<meta name="description" content="生成天气与节日日历订阅链接，一个链接多个城市，添加到 Apple / Google 日历自动更新。">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1c1e21;--muted:#6b7280;--accent:#0a84ff;--accent2:#ff9500;--border:#e5e7eb;--chip:#eef2f7}
+@media(prefers-color-scheme:dark){:root{--bg:#111418;--card:#1c2026;--text:#f2f4f7;--muted:#9aa3af;--border:#2c323a;--chip:#262c35}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);padding:20px 14px 48px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.6}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.label{font-size:13px;color:var(--muted);margin:14px 0 8px}
+.label:first-of-type{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--border);background:var(--chip);color:var(--text);border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;user-select:none}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .x{margin-left:6px;opacity:.75}
+.row{display:flex;gap:8px}
+input[type=text],input[type=number]{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px}
+button{border:0;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer}
+.btn{background:var(--accent);color:#fff}
+.btn2{background:var(--accent2);color:#fff}
+.btn-ghost{background:var(--chip);color:var(--text)}
+input[type=range]{width:100%}
+.days-val{font-weight:600}
+.linkbox{word-break:break-all;background:var(--bg);border:1px dashed var(--border);border-radius:10px;padding:12px;font-size:14px;line-height:1.5;margin:12px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button,.actions a{flex:1;text-align:center;text-decoration:none;border-radius:10px;padding:12px 8px;font-size:15px}
+.tip{color:var(--muted);font-size:13px;line-height:1.7;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:8px}
+footer a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📅 日历订阅链接生成器</h1>
+  <p class="sub">选好城市和天数，生成订阅链接，添加到 Apple / Google 日历后自动更新，不用再手动改。</p>
+
+  <div class="card">
+    <h2>🌦️ 天气订阅</h2>
+    <div class="label">选择城市（可多选，一个链接多个城市）</div>
+    <div class="chips" id="presetChips"></div>
+    <div class="label">自定义城市（输入城市名，如：北京、上海、吉隆坡）</div>
+    <div class="row">
+      <input type="text" id="customCity" placeholder="输入城市名" autocomplete="off">
+      <button class="btn-ghost" id="addCity">添加</button>
+    </div>
+    <div class="chips" id="customChips" style="margin-top:8px"></div>
+    <div class="label">预报天数：<span class="days-val" id="daysVal">7</span> 天</div>
+    <input type="range" id="days" min="1" max="10" value="7">
+    <div class="linkbox" id="weatherLink"></div>
+    <div class="actions">
+      <button class="btn" data-copy="weatherLink">复制链接</button>
+      <a class="btn2" id="weatherWebcal" href="#">添加到日历</a>
+    </div>
+    <p class="tip">日历里每天显示一行，如「🌦️ 新加坡 小雨 25~27° 降雨2.8mm」，点开有湿度、风速详情。每小时自动刷新。</p>
+  </div>
+
+  <div class="card">
+    <h2>🎉 节日订阅</h2>
+    <div class="label">长期订阅（上一年+当年+下一年，每年自动滚动，推荐）</div>
+    <div class="linkbox" id="holidayLink">https://0515364.xyz/calendar/calendar.ics</div>
+    <div class="actions">
+      <button class="btn" data-copy="holidayLink">复制链接</button>
+      <a class="btn2" href="webcal://0515364.xyz/calendar/calendar.ics">添加到日历</a>
+    </div>
+    <div class="label">指定年份</div>
+    <div class="row">
+      <input type="number" id="year" min="1900" max="2100" placeholder="如 2028">
+    </div>
+    <div class="linkbox" id="yearLink"></div>
+    <div class="actions">
+      <button class="btn" data-copy="yearLink">复制链接</button>
+      <a class="btn2" id="yearWebcal" href="#">添加到日历</a>
+    </div>
+    <p class="tip">包含节气、农历节日、阳历节日和新加坡假期。</p>
+  </div>
+
+  <footer>0515364.xyz · <a href="https://0515364.xyz/calendar/">日历首页</a></footer>
+</div>
+<div class="toast" id="toast">已复制</div>
+<script>
+var BASE = "https://0515364.xyz/calendar/";
+var presets = [
+  {key:"singapore", name:"新加坡", on:true},
+  {key:"putian", name:"莆田", on:true},
+  {key:"xiamen", name:"厦门", on:false},
+  {key:"fuzhou", name:"福州", on:false},
+  {key:"quanzhou", name:"泉州", on:false}
+];
+var custom = [];
+var presetBox = document.getElementById("presetChips");
+var customBox = document.getElementById("customChips");
+function renderChips(){
+  presetBox.innerHTML = "";
+  presets.forEach(function(p,i){
+    var el = document.createElement("span");
+    el.className = "chip" + (p.on ? " on" : "");
+    el.textContent = p.name;
+    el.onclick = function(){ p.on = !p.on; renderChips(); updateWeather(); };
+    presetBox.appendChild(el);
+  });
+  customBox.innerHTML = "";
+  custom.forEach(function(name,i){
+    var el = document.createElement("span");
+    el.className = "chip on";
+    el.innerHTML = "";
+    el.appendChild(document.createTextNode(name));
+    var x = document.createElement("span");
+    x.className = "x"; x.textContent = "✕";
+    el.appendChild(x);
+    el.onclick = function(){ custom.splice(i,1); renderChips(); updateWeather(); };
+    customBox.appendChild(el);
+  });
+}
+function updateWeather(){
+  var cities = presets.filter(function(p){return p.on;}).map(function(p){return p.key;}).concat(custom);
+  var days = document.getElementById("days").value;
+  document.getElementById("daysVal").textContent = days;
+  var link;
+  if(!cities.length){
+    link = "请至少选择一个城市";
+    document.getElementById("weatherWebcal").href = "#";
+  }else{
+    var params = "city=" + cities.map(encodeURIComponent).join(",");
+    if(days !== "7") params += "&days=" + days;
+    link = BASE + "weather.ics?" + params;
+    document.getElementById("weatherWebcal").href = link.replace("https://","webcal://");
+  }
+  document.getElementById("weatherLink").textContent = link;
+}
+function addCustom(){
+  var input = document.getElementById("customCity");
+  var name = input.value.trim();
+  if(!name) return;
+  if(custom.indexOf(name) === -1) custom.push(name);
+  input.value = "";
+  renderChips(); updateWeather();
+}
+document.getElementById("addCity").onclick = addCustom;
+document.getElementById("customCity").addEventListener("keydown", function(e){ if(e.key === "Enter") addCustom(); });
+document.getElementById("days").addEventListener("input", updateWeather);
+function updateYear(){
+  var y = document.getElementById("year").value.trim();
+  var link = y ? BASE + "calendar.ics?year=" + encodeURIComponent(y) : "输入年份后生成链接";
+  document.getElementById("yearLink").textContent = link;
+  document.getElementById("yearWebcal").href = y ? link.replace("https://","webcal://") : "#";
+}
+document.getElementById("year").addEventListener("input", updateYear);
+var toast = document.getElementById("toast");
+document.querySelectorAll("[data-copy]").forEach(function(btn){
+  btn.onclick = function(){
+    var text = document.getElementById(btn.getAttribute("data-copy")).textContent.trim();
+    if(text.indexOf("http") !== 0) return;
+    function done(){
+      toast.textContent = "已复制：" + text;
+      toast.classList.add("show");
+      setTimeout(function(){ toast.classList.remove("show"); }, 2000);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+    }else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy");
+      document.body.removeChild(ta); done();
+    }
+  };
+});
+document.getElementById("year").value = new Date().getFullYear() + 1;
+renderChips(); updateWeather(); updateYear();
+</script>
+</body>
+</html>
